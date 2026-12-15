@@ -125,7 +125,7 @@ app.post("/api/users/:userId/follow", async (req, res) => {
 app.get("/api/engagement", async (req, res) => {
   try {
     const [rows] = await pool.query(
-      "SELECT * FROM vw_post_engagement ORDER BY like_count DESC"
+      "SELECT v.post_id, v.user_id, u.username, v.caption, v.like_count FROM vw_post_engagement v JOIN Users u ON u.user_id = v.user_id ORDER BY v.like_count DESC"
     );
     res.json(rows);
   } catch (error) {
