@@ -84,7 +84,7 @@ npm start
 
 Open **http://localhost:3000** in your browser. The API health check is available at **http://localhost:3000/api/health**.
 
-The sample interface uses user ID `1) as the current demo account. You can change `CURRENT_USER_ID` in `public/app.js` to another sample user ID.
+The sample interface uses user ID `1` as the current demo account. You can change `CURRENT_USER_ID` in `public/app.js` to another sample user ID.
 
 ## SQL Concepts Demonstrated
 
