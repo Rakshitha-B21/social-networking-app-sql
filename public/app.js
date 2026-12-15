@@ -1,114 +1,34 @@
-const CURRENT_USER_ID = 1;
-const feedEl = document.getElementById("feed");
-const usersEl = document.getElementById("users-list");
-const engagementEl = document.getElementById("engagement-list");
-const toastEl = document.getElementById("toast");
-
-function toast(message) {
-  toastEl.textContent = message;
-  toastEl.classList.add("show");
-  setTimeout(() => toastEl.classList.remove("show"), 2400);
-}
-function initials(name) {
-  return (name || "?").trim().charAt(0).toUpperCase();
-}
-function safe(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-function dateLabel(value) {
-  if (!value) return "Recently";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Recently" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-}
-async function loadFeed() {
-  try {
-    const response = await fetch(`/api/feed?user_id=${CURRENT_USER_ID}`);
-    if (!response.ok) throw new Error();
-    const posts = await response.json();
-    feedEl.innerHTML = posts.length ? posts.map(post => `
-      <article class="post-card">
-        <div class="post-head"><span class="avatar" style="background:#e8eee5;color:#536b50">${safe(initials(post.username))}</span>
-          <div class="post-meta"><div class="post-name">${safe(post.username)}</div><div class="post-time">${safe(dateLabel(post.created_at))}</div></div>
-        </div>
-        <p class="post-caption">${safe(post.caption)}</p>
-        <div class="post-actions"><button class="like-btn" data-post-id="${post.post_id}">♡ Like</button><span>·</span><span>${post.like_count} likes</span><span style="margin-left:auto">POST #${post.post_id}</span></div>
-      </article>`).join("") : '<div class="empty">No posts in your feed yet. Follow someone or share the first thought.</div>';
-    feedEl.querySelectorAll(".like-btn").forEach(button => button.addEventListener("click", () => likePost(button.dataset.postId)));
-  } catch {
-    feedEl.innerHTML = '<div class="empty">Could not load posts. Check your MySQL connection and sample data.</div>';
-  }
-}
-async function loadUsers() {
-  try {
-    const response = await fetch("/api/users");
-    if (!response.ok) throw new Error();
-    const users = await response.json();
-    usersEl.innerHTML = users.filter(user => user.user_id !== CURRENT_USER_ID).slice(0, 5).map(user => `
-      <div class="person-row"><span class="avatar" style="background:#f0e4d9;color:#8b6d57">${safe(initials(user.username))}</span>
-        <div class="person-info"><div class="person-name">${safe(user.username)}</div><div class="person-sub">Member since ${safe(new Date(user.joined_on).getFullYear() || "—")}</div></div>
-        <button class="follow-btn" data-user-id="${user.user_id}">Follow +</button>
-      </div>`).join("") || '<div class="empty">No other members yet.</div>';
-    usersEl.querySelectorAll(".follow-btn").forEach(button => button.addEventListener("click", () => followUser(button.dataset.userId, button)));
-  } catch {
-    usersEl.innerHTML = '<div class="empty">Could not load members.</div>';
-  }
-}
-async function loadEngagement() {
-  try {
-    const response = await fetch("/api/engagement");
-    if (!response.ok) throw new Error();
-    const rows = await response.json();
-    engagementEl.innerHTML = rows.slice(0, 4).map((row, index) => `
-      <div class="engagement-row"><span class="rank">0${index + 1}</span><div class="engagement-text"><strong>${safe(row.username || "Community member")} · ${Number(row.like_count || 0)} likes</strong>${safe(row.caption || "A community post")}</div></div>
-    `).join("") || '<div class="empty">No engagement data yet.</div>';
-  } catch {
-    engagementEl.innerHTML = '<div class="empty">Run the SQL view script to see insights.</div>';
-  }
-}
-async function likePost(postId) {
-  try {
-    const response = await fetch(`/api/posts/${postId}/like`, {
-      method: "POST", headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({ user_id: CURRENT_USER_ID })
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Could not like post");
-    toast("Post liked");
-    loadFeed();
-  } catch (error) { toast(error.message); }
-}
-async function followUser(userId, button) {
-  try {
-    const response = await fetch(`/api/users/${userId}/follow`, {
-      method: "POST", headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({ follower_id: CURRENT_USER_ID })
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Could not follow user");
-    button.textContent = "Following";
-    button.disabled = true;
-    toast("You are now following this member");
-    loadFeed();
-  } catch (error) { toast(error.message); }
-}
-document.getElementById("post-form").addEventListener("submit", async event => {
-  event.preventDefault();
-  const input = document.getElementById("caption");
-  const caption = input.value.trim();
-  if (!caption) return;
-  try {
-    const response = await fetch("/api/posts", {
-      method: "POST", headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({ user_id: CURRENT_USER_ID, caption })
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Could not publish post");
-    input.value = "";
-    toast("Your post is live");
-    loadFeed();
-    loadEngagement();
-  } catch (error) { toast(error.message); }
-});
-loadFeed();
-loadUsers();
-loadEngagement();
+let me=null, activeView="home", searchTimer=null;
+const $=id=>document.getElementById(id);
+const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const initials=n=>(n||"?").trim().slice(0,1).toUpperCase();
+const dateLabel=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?"Just now":d.toLocaleString([],{dateStyle:"medium",timeStyle:"short"})};
+function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2500)}
+async function api(url,options={}){const r=await fetch(url,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||"Something went wrong");return data}
+function avatar(name,color){return '<span class="avatar" style="background:'+safe(color||"#e4eadd")+'">'+safe(initials(name))+'</span>'}
+function showAuth(mode="login"){$("auth-screen").classList.remove("hidden");$("app").classList.add("hidden");document.querySelectorAll(".auth-tab").forEach(b=>b.classList.toggle("active",b.dataset.auth===mode));$("login-form").classList.toggle("hidden",mode!=="login");$("register-form").classList.toggle("hidden",mode!=="register")}
+function showApp(){$("auth-screen").classList.add("hidden");$("app").classList.remove("hidden");$("side-profile").innerHTML=avatar(me.username,me.avatar_color)+'<div><strong>'+safe(me.username)+'</strong><small>Member of Gather</small></div>';$("top-user").innerHTML=avatar(me.username,me.avatar_color)+'<div><strong>'+safe(me.username)+'</strong><small>Your account</small></div>';$("composer-avatar").textContent=initials(me.username);loadFeed();loadSuggestions();loadEngagement();loadNotifications()}
+function setView(view){activeView=view;document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));const el=$("view-"+view);if(el)el.classList.remove("hidden");document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));const titles={home:["YOUR COMMUNITY","A good day to connect."],explore:["GROW YOUR CIRCLE","Find your people."],notifications:["WHAT'S HAPPENING","Your notifications."],profile:["YOUR SPACE","Your profile."]};const t=titles[view]||["COMMUNITY","Member profile."];$("page-eyebrow").textContent=t[0];$("page-title").textContent=t[1];if(view==="profile")loadProfile(me.user_id);if(view==="notifications")loadNotifications();if(view==="explore")searchUsers("");}
+async function loadFeed(){const el=$("feed");el.innerHTML='<div class="loading">Gathering your feed…</div>';try{const posts=await api("/api/feed");el.innerHTML=posts.length?posts.map(post=>'<article class="post-card" data-post="'+post.post_id+'"><div class="post-head">'+avatar(post.username,post.avatar_color)+'<div class="post-user"><strong>'+safe(post.username)+'</strong><small>'+safe(dateLabel(post.created_at))+'</small></div><span class="post-menu">GATHER · #'+post.post_id+'</span></div><p class="post-caption">'+safe(post.caption)+'</p><div class="post-actions"><button class="action-btn like-btn '+(post.liked_by_me?"liked":"")+'" data-id="'+post.post_id+'">'+(post.liked_by_me?"♥ Liked":"♡ Like")+' · '+post.like_count+'</button><button class="action-btn comment-toggle" data-id="'+post.post_id+'">◯ Comment · '+post.comment_count+'</button><button class="action-btn profile-link" data-id="'+post.user_id+'">View profile ↗</button></div><div class="comments hidden" id="comments-'+post.post_id+'"><div class="comment-list"></div><form class="comment-form" data-id="'+post.post_id+'"><input name="comment" maxlength="300" placeholder="Write a comment…" required><button>Send</button></form></div></article>').join(""):'<div class="empty">Your feed is quiet. Explore people and follow someone to get started.</div>';el.querySelectorAll(".like-btn").forEach(b=>b.onclick=()=>likePost(b.dataset.id));el.querySelectorAll(".comment-toggle").forEach(b=>b.onclick=()=>toggleComments(b.dataset.id));el.querySelectorAll(".comment-form").forEach(f=>f.onsubmit=addComment);el.querySelectorAll(".profile-link").forEach(b=>b.onclick=()=>openUserProfile(b.dataset.id))}catch(e){el.innerHTML='<div class="empty">'+safe(e.message)+'</div>'}}
+async function likePost(id){try{const r=await api("/api/posts/"+id+"/like",{method:"POST",body:"{}"});toast(r.liked?"You liked this moment":"Like removed");loadFeed()}catch(e){toast(e.message)}}
+async function toggleComments(id){const box=$("comments-"+id);box.classList.toggle("hidden");if(!box.classList.contains("hidden")){const rows=await api("/api/posts/"+id+"/comments");box.querySelector(".comment-list").innerHTML=rows.map(c=>'<div class="comment"><strong>'+safe(c.username)+'</strong>'+safe(c.comment_text)+'</div>').join("")||'<div class="comment">Be the first to comment.</div>'}}
+async function addComment(e){e.preventDefault();const f=e.currentTarget,id=f.dataset.id,text=f.comment.value.trim();if(!text)return;try{await api("/api/posts/"+id+"/comments",{method:"POST",body:JSON.stringify({comment:text})});f.reset();toast("Comment added");toggleCommentsRefresh(id)}catch(err){toast(err.message)}}
+async function toggleCommentsRefresh(id){const rows=await api("/api/posts/"+id+"/comments");$("comments-"+id).querySelector(".comment-list").innerHTML=rows.map(c=>'<div class="comment"><strong>'+safe(c.username)+'</strong>'+safe(c.comment_text)+'</div>').join("")}
+async function loadSuggestions(){try{const users=await api("/api/users/search?q=");$("suggestions").innerHTML=users.slice(0,5).map(personRow).join("")||'<div class="empty">You know everyone here!</div>';wireFollow($("suggestions"))}catch(e){$("suggestions").innerHTML='<div class="empty">'+safe(e.message)+'</div>'}}
+function personRow(u){return '<div class="person-row">'+avatar(u.username,u.avatar_color)+'<div class="person-info"><strong>'+safe(u.username)+'</strong><small>'+safe(u.bio||"Gather community member")+'</small></div><button class="follow-btn '+(u.following?"following":"")+'" data-id="'+u.user_id+'">'+(u.following?"Following":"Follow +")+'</button></div>'}
+function wireFollow(root){root.querySelectorAll(".follow-btn").forEach(b=>b.onclick=()=>followUser(b.dataset.id,b))}
+async function followUser(id,b){try{const r=await api("/api/users/"+id+"/follow",{method:"POST",body:"{}"});b.textContent=r.following?"Following":"Follow +";b.classList.toggle("following",r.following);toast(r.following?"You're now connected":"Unfollowed");loadFeed();loadSuggestions()}catch(e){toast(e.message)}}
+async function loadEngagement(){try{const rows=await api("/api/engagement");$("engagement-list").innerHTML=rows.slice(0,4).map((r,i)=>'<div class="pulse-row"><span class="rank">0'+(i+1)+'</span><div><b>'+safe(r.username)+' · '+r.like_count+' likes</b>'+safe(r.caption)+'</div></div>').join("")||'<div class="empty">No activity yet.</div>'}catch(e){$("engagement-list").innerHTML='<div class="empty">Engagement insights unavailable.</div>'}}
+async function searchUsers(q){try{const rows=await api("/api/users/search?q="+encodeURIComponent(q));$("search-results").innerHTML=rows.map(u=>'<div class="person-card" data-user="'+u.user_id+'">'+avatar(u.username,u.avatar_color)+'<div class="person-info"><strong>'+safe(u.username)+'</strong><small>'+safe(u.bio||"Gather member")+'</small></div><button class="follow-btn '+(u.following?"following":"")+'" data-id="'+u.user_id+'">'+(u.following?"Following":"Follow +")+'</button></div>').join("")||'<div class="empty">No people found. Try another username.</div>';wireFollow($("search-results"));$("search-results").querySelectorAll(".person-info").forEach(el=>el.onclick=()=>openUserProfile(el.closest(".person-card").dataset.user))}catch(e){$("search-results").innerHTML='<div class="empty">'+safe(e.message)+'</div>'}}
+async function loadNotifications(){try{const rows=await api("/api/notifications");const unread=rows.filter(n=>!n.is_read).length;$("notification-count").textContent=unread;$("notification-count").classList.toggle("hidden",!unread);$("top-notif-dot").classList.toggle("hidden",!unread);$("notifications-list").innerHTML=rows.map(n=>'<div class="notification-item '+(!n.is_read?"unread":"")+'">'+avatar(n.username)+'<div><strong>'+safe(n.username)+'</strong> '+(n.notification_type==="like"?"liked your post":n.notification_type==="comment"?"commented on your post":"started following you")+'<small>'+safe(dateLabel(n.created_at))+'</small></div></div>').join("")||'<div class="empty">No notifications yet. Your activity will show up here.</div>'}catch(e){$("notifications-list").innerHTML='<div class="empty">'+safe(e.message)+'</div>'}}
+async function loadProfile(id){try{const p=await api("/api/users/"+id),posts=await api("/api/users/"+id+"/posts");$("profile-content").innerHTML='<div class="profile-cover"></div><div class="profile-head">'+avatar(p.username,p.avatar_color)+'<div><h2>'+safe(p.username)+'</h2><p>Member since '+safe(new Date(p.joined_on).toLocaleDateString())+'</p></div></div><p class="profile-bio">'+safe(p.bio||"Still writing my story…")+'</p><div class="profile-stats"><div><b>'+p.post_count+'</b><span>Posts</span></div><div><b>'+p.follower_count+'</b><span>Followers</span></div><div><b>'+p.following_count+'</b><span>Following</span></div></div><div class="section-title"><h2>Shared moments</h2></div><div class="profile-posts">'+(posts.map(x=>'<div class="profile-post">'+safe(x.caption)+'<br><small>'+x.like_count+' likes · '+safe(dateLabel(x.created_at))+'</small></div>').join("")||'<div class="empty">No posts shared yet.</div>')+'</div>'}catch(e){$("profile-content").innerHTML='<div class="empty">'+safe(e.message)+'</div>'}}
+async function openUserProfile(id){try{const p=await api("/api/users/"+id),posts=await api("/api/users/"+id+"/posts");setView("user-profile");$("user-profile-content").innerHTML='<div class="profile-cover"></div><div class="profile-head">'+avatar(p.username,p.avatar_color)+'<div><h2>'+safe(p.username)+'</h2><p>Member since '+safe(new Date(p.joined_on).toLocaleDateString())+'</p></div><button id="profile-follow" class="follow-btn '+(p.following?"following":"")+'">'+(p.following?"Following":"Follow +")+'</button></div><p class="profile-bio">'+safe(p.bio||"Still writing my story…")+'</p><div class="profile-stats"><div><b>'+p.post_count+'</b><span>Posts</span></div><div><b>'+p.follower_count+'</b><span>Followers</span></div><div><b>'+p.following_count+'</b><span>Following</span></div></div><div class="section-title"><h2>Shared moments</h2></div><div class="profile-posts">'+(posts.map(x=>'<div class="profile-post">'+safe(x.caption)+'<br><small>'+x.like_count+' likes · '+safe(dateLabel(x.created_at))+'</small></div>').join("")||'<div class="empty">No posts shared yet.</div>')+'</div>';$("profile-follow").onclick=async()=>{await followUser(id,$("profile-follow"));openUserProfile(id)}}catch(e){toast(e.message)}}
+document.querySelectorAll(".auth-tab").forEach(b=>b.onclick=()=>showAuth(b.dataset.auth));
+$("login-form").onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;try{const d=await api("/api/auth/login",{method:"POST",body:JSON.stringify({identity:f.identity.value,password:f.password.value})});me=d.user;showApp()}catch(err){toast(err.message)}};
+$("register-form").onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;try{const d=await api("/api/auth/register",{method:"POST",body:JSON.stringify({username:f.username.value,email:f.email.value,password:f.password.value,bio:f.bio.value})});me=d.user;showApp();toast("Welcome to Gather!") }catch(err){toast(err.message)}};
+$("logout-btn").onclick=async()=>{await api("/api/auth/logout",{method:"POST",body:"{}"});me=null;showAuth()};
+$("post-form").onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;try{await api("/api/posts",{method:"POST",body:JSON.stringify({caption:f.caption.value})});f.reset();toast("Your post is live");loadFeed();loadEngagement()}catch(err){toast(err.message)}};
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>setView(b.dataset.view));
+$("search-input").oninput=e=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>searchUsers(e.target.value),220)};
+$("read-notifications").onclick=async()=>{await api("/api/notifications/read",{method:"POST",body:"{}"});loadNotifications()};
+(async()=>{try{const d=await api("/api/auth/me");if(d.user){me=d.user;showApp()}else showAuth()}catch(e){showAuth()}})();
