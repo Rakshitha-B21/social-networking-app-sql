@@ -1,68 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="A mini social networking application powered by MySQL.">
-  <title>Gather — Social Network</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css">
-</head>
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f4ef"><title>Gather — your people, your moments</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css"></head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <a class="brand" href="#"><span class="brand-mark">g.</span><span>gather</span></a>
-      <p class="side-label">MENU</p>
-      <nav>
-        <a class="nav-link active" href="#"><span>⌂</span> Home</a>
-        <a class="nav-link" href="#people"><span>◎</span> People</a>
-        <a class="nav-link" href="#engagement"><span>♡</span> Insights</a>
-      </nav>
-      <div class="sidebar-note">
-        <span class="note-dot"></span>
-        <p>A little space to share what matters.</p>
-      </div>
-      <div class="side-bottom">SOCIAL NETWORKING · MYSQL PROJECT</div>
-    </aside>
-
-    <main class="main-content">
-      <header class="topbar">
-        <div>
-          <p class="eyebrow">YOUR COMMUNITY</p>
-          <h1>Good to see you.</h1>
-        </div>
-        <div class="user-chip"><span class="avatar avatar-you">R</span><span>Rakshitha</span><span class="chevron">⌄</span></div>
-      </header>
-
-      <section class="welcome-strip">
-        <div><p class="eyebrow light">MONDAY, COMMUNITY DAY</p><h2>Small moments make<br>great stories.</h2><p class="welcome-copy">Catch up with people and ideas you follow.</p></div>
-        <div class="welcome-art" aria-hidden="true"><span class="sun"></span><span class="arch"></span><span class="plant">✳</span></div>
-      </section>
-
-      <div class="content-grid">
-        <section class="feed-column">
-          <div class="section-heading"><div><p class="eyebrow">THE LATEST</p><h2>Your feed</h2></div><span class="live-pill"><i></i> LIVE FEED</span></div>
-
-          <form id="post-form" class="composer">
-            <div class="composer-top"><span class="avatar avatar-you">R</span><input id="caption" maxlength="500" placeholder="What’s on your mind?" required></div>
-            <div class="composer-bottom"><span>Share a thought with your circle</span><button type="submit">Publish <span>↗</span></button></div>
-          </form>
-
-          <div id="feed" class="feed-list"><div class="loading">Loading your feed…</div></div>
-        </section>
-
-        <aside class="right-column">
-          <section class="side-card" id="people"><div class="card-heading"><div><p class="eyebrow">YOUR CIRCLE</p><h3>People to know</h3></div><span class="small-icon">↗</span></div><div id="users-list" class="people-list"><div class="loading">Loading people…</div></div></section>
-          <section class="quote-card"><span class="quote-mark">“</span><p>Connection is built one conversation at a time.</p><span class="quote-by">A NOTE TO SELF</span></section>
-          <section class="side-card" id="engagement"><div class="card-heading"><div><p class="eyebrow">COMMUNITY PULSE</p><h3>Most loved posts</h3></div></div><div id="engagement-list" class="engagement-list"><div class="loading">Loading insights…</div></div></section>
-        </aside>
-      </div>
-      <footer>MADE FOR CONNECTION <span>·</span> SOCIAL NETWORKING APP</footer>
-    </main>
-  </div>
-  <div id="toast" class="toast" role="status"></div>
-  <script src="/app.js"></script>
-</body>
-</html>
+<div id="auth-screen" class="auth-screen"><div class="auth-art"><div class="auth-brand">gather<span>.</span></div><p class="eyebrow">A SMALL SPACE FOR BIG CONNECTIONS</p><h1>Life feels better<br>when it's <em>shared.</em></h1><p class="auth-sub">Find your people. Share your moments. Stay close to the things that matter.</p><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-sun"></div><div class="auth-foot">YOUR COMMUNITY, YOUR WAY</div></div><div class="auth-panel"><div class="auth-tabs"><button class="auth-tab active" data-auth="login">Sign in</button><button class="auth-tab" data-auth="register">Create account</button></div><form id="login-form" class="auth-form"><p class="eyebrow">WELCOME BACK</p><h2>Good to see you.</h2><label>Username or email<input name="identity" placeholder="e.g. raksha" required></label><label>Password<input name="password" type="password" placeholder="Your password" required></label><button class="primary-btn">Sign in <span>↗</span></button><p class="form-note">New here? Create an account to join the community.</p></form><form id="register-form" class="auth-form hidden"><p class="eyebrow">YOUR STORY STARTS HERE</p><h2>Join the circle.</h2><label>Username<input name="username" minlength="3" maxlength="30" placeholder="Choose a username" required></label><label>Email<input name="email" type="email" placeholder="you@example.com" required></label><label>Password<input name="password" type="password" minlength="6" placeholder="At least 6 characters" required></label><label>A little about you <span class="optional">· optional</span><input name="bio" maxlength="160" placeholder="What should people know?"></label><button class="primary-btn">Create account <span>↗</span></button><p class="form-note">By joining, you're making space for good connections.</p></form></div></div>
+<div id="app" class="app-shell hidden">
+<aside class="sidebar"><a class="brand" href="#" data-view="home">gather<span>.</span></a><div class="side-profile" id="side-profile"></div><p class="nav-label">YOUR SPACE</p><nav><button class="nav-item active" data-view="home"><span>⌂</span> Home feed</button><button class="nav-item" data-view="explore"><span>⌕</span> Explore people</button><button class="nav-item" data-view="notifications"><span>♡</span> Notifications <b id="notification-count" class="notification-count hidden">0</b></button><button class="nav-item" data-view="profile"><span>◉</span> My profile</button></nav><div class="sidebar-bottom"><div class="sidebar-note">“Connection is built one conversation at a time.”</div><button id="logout-btn" class="logout-btn">↗ Sign out</button><small>GATHER · MYSQL SOCIAL APP</small></div></aside>
+<main class="main-content"><header class="topbar"><div><p class="eyebrow" id="page-eyebrow">YOUR COMMUNITY</p><h1 id="page-title">A good day to connect.</h1></div><div class="top-actions"><button class="icon-btn" data-view="notifications" aria-label="Notifications">♡<i id="top-notif-dot" class="notif-dot hidden"></i></button><div id="top-user" class="top-user"></div></div></header>
+<section id="view-home" class="view"><div class="hero-banner"><div><p class="eyebrow light">A LITTLE SPACE TO BE YOURSELF</p><h2>Small moments.<br><em>Real connections.</em></h2><p>Catch up with your circle and share what's happening.</p></div><div class="hero-shape"><span>✳</span></div></div><div class="feed-layout"><section class="feed-main"><div class="section-title"><div><p class="eyebrow">YOUR PEOPLE, YOUR MOMENTS</p><h2>Your feed</h2></div><span class="live-label"><i></i> CONNECTED</span></div><form id="post-form" class="composer"><div class="composer-row"><div id="composer-avatar" class="avatar">R</div><textarea name="caption" maxlength="500" placeholder="What's on your mind today?" required></textarea></div><div class="composer-foot"><span>Share a thought with your circle</span><button class="primary-btn small">Share post ↗</button></div></form><div id="feed" class="feed-list"><div class="loading">Loading your feed…</div></div></section><aside class="right-rail"><section class="rail-card"><div class="rail-heading"><div><p class="eyebrow">FIND YOUR PEOPLE</p><h3>People to follow</h3></div><button class="text-link" data-view="explore">See all</button></div><div id="suggestions" class="suggestions"></div></section><section class="rail-card pulse-card"><p class="eyebrow">COMMUNITY PULSE</p><h3>Most loved moments</h3><div id="engagement-list"></div></section></aside></div></section>
+<section id="view-explore" class="view hidden"><div class="section-title"><div><p class="eyebrow">GROW YOUR CIRCLE</p><h2>Find your people</h2></div></div><div class="search-box"><span>⌕</span><input id="search-input" placeholder="Search by username…"></div><div id="search-results" class="people-grid"></div></section>
+<section id="view-notifications" class="view hidden"><div class="section-title"><div><p class="eyebrow">WHAT'S HAPPENING</p><h2>Your notifications</h2></div><button id="read-notifications" class="text-link">Mark all as read</button></div><div id="notifications-list" class="notification-list"></div></section>
+<section id="view-profile" class="view hidden"><div id="profile-content"></div></section>
+<section id="view-user-profile" class="view hidden"><div id="user-profile-content"></div></section>
+<footer>MADE FOR CONNECTION <span>·</span> GATHER SOCIAL NETWORK</footer></main></div><div id="toast" class="toast" role="status"></div><script src="/app.js"></script></body></html>
