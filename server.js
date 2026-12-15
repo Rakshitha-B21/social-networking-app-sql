@@ -44,7 +44,7 @@ app.post("/api/auth/register", asyncRoute(async(req,res)=>{
   try {
     const [result]=await pool.execute("INSERT INTO Users(username,email,password_hash,bio) VALUES(?,?,?,?)",[username,email,hash,String(req.body.bio||"").slice(0,160)]);
     const [rows]=await pool.execute("SELECT * FROM Users WHERE user_id=?",[result.insertId]);
-    req.session.user=publicUser(rows[0]); res.status(201).json({user:req.session.user});
+    const account=publicUser(rows[0]); req.session.accounts=req.session.accounts||[]; if(!req.session.accounts.some(a=>a.user_id===account.user_id)) req.session.accounts.push(account); req.session.user=account; res.status(201).json({user:req.session.user,accounts:req.session.accounts});
   } catch(e) {
     if(e.code==="ER_DUP_ENTRY") return res.status(409).json({error:"That username or email is already registered."});
     throw e;
@@ -55,10 +55,28 @@ app.post("/api/auth/login", asyncRoute(async(req,res)=>{
   const [rows]=await pool.execute("SELECT * FROM Users WHERE username=? OR email=? LIMIT 1",[identity,identity]);
   if(!rows.length || !rows[0].password_hash || !(await bcrypt.compare(String(req.body.password||""),rows[0].password_hash)))
     return res.status(401).json({error:"Incorrect username/email or password. Create a new account if this is your first visit."});
-  req.session.user=publicUser(rows[0]); res.json({user:req.session.user});
+  const account=publicUser(rows[0]); req.session.accounts=req.session.accounts||[]; if(!req.session.accounts.some(a=>a.user_id===account.user_id)) req.session.accounts.push(account); req.session.user=account; res.json({user:req.session.user,accounts:req.session.accounts});
 }));
 app.post("/api/auth/logout",(req,res)=>req.session.destroy(()=>res.json({message:"Signed out"})));
-app.get("/api/auth/me",(req,res)=>res.json({user:req.session.user||null}));
+app.get("/api/auth/me",(req,res)=>res.json({user:req.session.user||null,accounts:req.session.accounts||[]}));
+app.get("/api/auth/accounts",auth,(req,res)=>res.json({accounts:req.session.accounts||[req.session.user]}));
+app.post("/api/auth/switch",auth,asyncRoute(async(req,res)=>{
+ const id=Number(req.body.user_id), account=(req.session.accounts||[]).find(a=>a.user_id===id);
+ if(!account) return res.status(403).json({error:"Sign in to this account first."});
+ const [rows]=await pool.execute("SELECT * FROM Users WHERE user_id=?",[id]);
+ if(!rows.length) return res.status(404).json({error:"This account no longer exists."});
+ req.session.user=publicUser(rows[0]); res.json({user:req.session.user});
+}));
+app.delete("/api/auth/account",auth,asyncRoute(async(req,res)=>{
+ const password=String(req.body.password||""), id=req.session.user.user_id;
+ const [rows]=await pool.execute("SELECT password_hash FROM Users WHERE user_id=?",[id]);
+ if(!rows.length) return res.status(404).json({error:"Account not found."});
+ if(!rows[0].password_hash || !(await bcrypt.compare(password,rows[0].password_hash))) return res.status(401).json({error:"Password is incorrect. Account was not deleted."});
+ await pool.execute("DELETE FROM Users WHERE user_id=?",[id]);
+ req.session.accounts=(req.session.accounts||[]).filter(a=>a.user_id!==id);
+ if(req.session.accounts.length){const next=req.session.accounts[req.session.accounts.length-1];const [nextRows]=await pool.execute("SELECT * FROM Users WHERE user_id=?",[next.user_id]);if(nextRows.length){req.session.user=publicUser(nextRows[0]);return res.json({deleted:true,user:req.session.user,accounts:req.session.accounts});}}
+ req.session.user=null;req.session.accounts=[];res.json({deleted:true,user:null,accounts:[]});
+}));
 
 app.get("/api/feed",auth,asyncRoute(async(req,res)=>{
  const [rows]=await pool.execute(`
