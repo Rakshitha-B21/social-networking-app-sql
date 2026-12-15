@@ -1,33 +1,33 @@
-# Social Networking App – SQL Project
+# Gather — Dynamic Social Networking App
 
-A mini social networking application inspired by platforms like Facebook and Instagram. It uses a **MySQL database** and a lightweight **Node.js + Express** web application.
+A mini social networking application inspired by modern community platforms. Built with **MySQL, Node.js, Express, HTML, CSS and JavaScript**.
 
 ## Features
 
-- Store users, posts, follow relationships, and likes.
-- View a feed containing your posts and posts from people you follow.
-- Publish a post.
-- Like a post and follow another user.
-- View post engagement insights.
-- Demonstrate joins, aggregate functions, subqueries, views, window functions, and cascading deletes.
+- Account registration, sign in and sign out (passwords hashed with bcrypt).
+- Personalised feed containing your posts and posts from people you follow.
+- Publish posts and like/unlike them.
+- Add and view comments.
+- Search community members and follow/unfollow them.
+- User profiles with post, follower and following counts.
+- Notifications for likes, comments and new followers.
+- Community engagement insights using a MySQL view.
+- Responsive layout for desktop and mobile.
 
 ## Technologies
 
-- MySQL and MySQL Workbench
-- Node.js and Express
-- HTML, CSS, JavaScript
-- Git and GitHub
+- MySQL 8.0
+- Node.js + Express
+- mysql2, express-session, bcryptjs, dotenv
+- HTML, CSS and vanilla JavaScript
 
-## Database Schema
+## Database schema
 
-| Table | Purpose |
-|---|---|
-| Users | Stores user details |
-| Post | Stores posts created by users |
-| Follow | Stores follower/following relationships |
-| PostLike | Stores likes on posts |
+Core tables: `Users`, `Post`, `Follow`, `PostLike`.
 
-## Project Structure
+Dynamic feature tables: `Comment`, `Notification`.
+
+## Project structure
 
 ```text
 social-networking-app-sql/
@@ -37,65 +37,61 @@ social-networking-app-sql/
 │   ├── 03_insert_sample_data.sql
 │   ├── 04_core_queries.sql
 │   ├── 05_view_and_bonus.sql
-│   └── 06_cascade_test.sql
+│   ├── 06_cascade_test.sql
+│   └── 07_dynamic_features.sql
 ├── public/
 │   ├── index.html
 │   ├── styles.css
 │   └── app.js
 ├── .env.example
-├── .gitignore
 ├── package.json
 ├── server.js
 └── README.md
 ```
 
-## 1. Set Up the Database
+## Setup
 
-1. Install MySQL Server and MySQL Workbench.
-2. Open the SQL files in the `database` folder using MySQL Workbench.
-3. Execute files in numerical order: `01`, `02`, `03`, `04`, `05`, then `06`.
-4. The cascade test uses a transaction and rolls back its test deletion.
+### 1. Create the database
 
-## 2. Configure the Web App
+In MySQL Workbench, execute SQL files in order **01 to 07**. If files 01–06 have already been executed, execute only `07_dynamic_features.sql` to add the new profile, comments and notifications features.
 
-Make sure Node.js is installed. In the project folder, run:
+### 2. Configure environment
 
-```bash
-npm install
-```
-
-Copy `.env.example` to a new file named `.env`, then enter your local MySQL password:
+In the project root, copy `.env.example` to `.env` and set your local MySQL details. Example for a local MySQL root account with no password:
 
 ```env
 PORT=3000
 DB_HOST=localhost
 DB_USER=root
-DB_PASSWORD=your_mysql_password
+DB_PASSWORD=
 DB_NAME=social_network_db
+SESSION_SECRET=replace-this-with-a-long-random-secret
 ```
 
-Do not upload your actual `.env` file or database password to GitHub.
+Never commit `.env` or share your database password.
 
-## 3. Start the Application
+### 3. Install and run
+
+Use a terminal in the project root:
 
 ```bash
+npm install
 npm start
 ```
 
-Open **http://localhost:3000** in your browser. The API health check is available at **http://localhost:3000/api/health**.
+Open **http://localhost:3000**. The database health endpoint is **http://localhost:3000/api/health**.
 
-The sample interface uses user ID `1` as the current demo account. You can change `CURRENT_USER_ID` in `public/app.js` to another sample user ID.
+### 4. Create your account
 
-## SQL Concepts Demonstrated
+Use **Create account** on the sign-in screen. The sample accounts inserted by the SQL seed script do not have passwords; register a new account with your own username, email and password. Then use Explore to find and follow the sample community accounts.
 
-- Primary keys, foreign keys, unique and check constraints
-- Composite primary keys
-- INNER JOIN and LEFT JOIN
-- COUNT, GROUP BY, and HAVING
-- Subqueries, NOT EXISTS, and NOT IN
-- Views
-- RANK() window function
-- ON DELETE CASCADE
+## SQL concepts demonstrated
+
+Primary and foreign keys, unique and check constraints, composite keys, joins, LEFT JOIN, aggregate functions, GROUP BY, HAVING, subqueries, NOT EXISTS, NOT IN, views, RANK() window function, cascading deletes, and relational design for comments and notifications.
+
+## Notes
+
+This is an educational local demo. It uses Express's in-memory session store, which is suitable for local coursework demonstrations but not production deployment. For a deployed application, use a persistent session store, HTTPS, rate limiting, stronger operational secrets and additional privacy/access-control review.
 
 ## Author
 
