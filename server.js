@@ -46,7 +46,7 @@ app.post("/api/auth/register", asyncRoute(async(req,res)=>{
     const [rows]=await pool.execute("SELECT * FROM Users WHERE user_id=?",[result.insertId]);
     const account=publicUser(rows[0]); req.session.accounts=req.session.accounts||[]; if(!req.session.accounts.some(a=>a.user_id===account.user_id)) req.session.accounts.push(account); req.session.user=account; res.status(201).json({user:req.session.user,accounts:req.session.accounts});
   } catch(e) {
-    if(e.code==="ER_DUP_ENTRY") return res.status(409).json({error:"That username or email is already registered."});
+    if(e.code==="ER_DUP_ENTRY") return res.status(409).json({error:"That username or email is already taken. Please try a different one."});
     throw e;
   }
 }));
